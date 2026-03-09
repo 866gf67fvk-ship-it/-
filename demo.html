@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DX事例探索ボット DEMO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;500;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-deep: #060d1f;
+            --bg-mid: #0b1628;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-violet: #8b5cf6;
+            --text-primary: #f1f5f9;
+            --text-muted: #64748b;
+            --text-subtle: #94a3b8;
+            --glow-blue: rgba(59, 130, 246, 0.15);
+            --glow-cyan: rgba(6, 182, 212, 0.1);
+        }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            font-family: 'Noto Sans JP', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ===== ANIMATED BACKGROUND ===== */
+        .bg-layer {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        }
+        .bg-grid {
+            background-image:
+                linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+        .bg-glow-1 {
+            position: absolute; width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(59,130,246,0.08), transparent 70%);
+            top: -10%; left: -5%;
+            animation: floatGlow 12s ease-in-out infinite;
+        }
+        .bg-glow-2 {
+            position: absolute; width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(6,182,212,0.06), transparent 70%);
+            bottom: 5%; right: 10%;
+            animation: floatGlow 15s ease-in-out infinite reverse;
+        }
+        .bg-glow-3 {
+            position: absolute; width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(139,92,246,0.05), transparent 70%);
+            top: 40%; left: 50%;
+            animation: floatGlow 18s ease-in-out infinite 3s;
+        }
+        @keyframes floatGlow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.1); }
+            66% { transform: translate(-20px, 15px) scale(0.95); }
+        }
+
+        /* ===== FLOATING PARTICLES ===== */
+        .particles {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+        }
+        .particle {
+            position: absolute; width: 2px; height: 2px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            opacity: 0;
+            animation: particleFloat linear infinite;
+        }
+        @keyframes particleFloat {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { opacity: 0; transform: translateY(-10vh) scale(1); }
+        }
+
+        /* ===== NAV ===== */
+        nav {
+            position: fixed; top: 0; width: 100%; z-index: 100;
+            padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(20px);
+            background: rgba(6,13,31,0.6);
+            border-bottom: 1px solid rgba(59,130,246,0.08);
+        }
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900; font-size: 20px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+        .nav-badge {
+            font-size: 11px; font-weight: 500;
+            padding: 5px 14px;
+            border: 1px solid rgba(59,130,246,0.3);
+            border-radius: 100px;
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .main-wrapper {
+            position: relative; z-index: 1;
+            display: flex; min-height: 100vh;
+            padding-top: 80px;
+        }
+
+        /* LEFT: HERO */
+        .hero {
+            flex: 1.1; display: flex; flex-direction: column;
+            justify-content: center; padding: 60px 6% 60px 8%;
+        }
+        .hero-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 12px; font-weight: 500;
+            color: var(--accent-cyan);
+            letter-spacing: 3px; text-transform: uppercase;
+            margin-bottom: 28px;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 0.2s;
+        }
+        .hero-eyebrow::before {
+            content: ''; width: 28px; height: 1px;
+            background: linear-gradient(90deg, var(--accent-cyan), transparent);
+        }
+        .hero h1 {
+            font-weight: 900; font-size: clamp(32px, 4vw, 52px);
+            line-height: 1.3; margin-bottom: 24px;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 0.4s;
+        }
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero h1 .number {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-desc {
+            font-size: 16px; line-height: 1.9;
+            color: var(--text-subtle); font-weight: 300;
+            max-width: 520px; margin-bottom: 48px;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 0.6s;
+        }
+
+        /* FEATURE CARDS */
+        .features {
+            display: flex; gap: 16px; flex-wrap: wrap;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 0.8s;
+        }
+        .feature-card {
+            flex: 1; min-width: 150px;
+            padding: 20px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 14px;
+            transition: all 0.4s ease;
+            position: relative; overflow: hidden;
+        }
+        .feature-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, var(--glow-blue), transparent);
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-card:hover {
+            border-color: rgba(59,130,246,0.2);
+            transform: translateY(-2px);
+        }
+        .feature-icon {
+            font-size: 24px; margin-bottom: 10px;
+            display: block; position: relative; z-index: 1;
+        }
+        .feature-title {
+            font-size: 13px; font-weight: 700;
+            margin-bottom: 4px; position: relative; z-index: 1;
+        }
+        .feature-text {
+            font-size: 11px; color: var(--text-muted);
+            line-height: 1.5; position: relative; z-index: 1;
+        }
+
+        /* RIGHT: CHAT */
+        .chat-area {
+            flex: 1; display: flex; align-items: center;
+            justify-content: center; padding: 40px 5% 40px 2%;
+        }
+        .chat-frame {
+            width: 100%; max-width: 480px;
+            position: relative;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 0.5s;
+        }
+        .chat-frame::before {
+            content: ''; position: absolute;
+            inset: -2px; border-radius: 22px; z-index: -1;
+            background: linear-gradient(160deg, var(--accent-blue), var(--accent-cyan), var(--accent-violet));
+            opacity: 0.3;
+            animation: borderPulse 4s ease-in-out infinite;
+        }
+        .chat-frame::after {
+            content: ''; position: absolute;
+            inset: -40px; border-radius: 40px; z-index: -2;
+            background: radial-gradient(circle, rgba(59,130,246,0.1), transparent 70%);
+        }
+        @keyframes borderPulse {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.5; }
+        }
+        .chat-header {
+            background: rgba(11,22,40,0.95);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-bottom: none;
+            border-radius: 20px 20px 0 0;
+            padding: 16px 24px;
+            display: flex; align-items: center; gap: 12px;
+            backdrop-filter: blur(10px);
+        }
+        .chat-status {
+            width: 8px; height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(34,197,94,0.5);
+            animation: statusPulse 2s ease-in-out infinite;
+        }
+        @keyframes statusPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(34,197,94,0.3); }
+            50% { box-shadow: 0 0 16px rgba(34,197,94,0.6); }
+        }
+        .chat-header-text {
+            font-size: 13px; font-weight: 500;
+        }
+        .chat-header-sub {
+            font-size: 11px; color: var(--text-muted);
+        }
+        iframe {
+            width: 100%; height: 600px;
+            border: 1px solid rgba(255,255,255,0.06);
+            border-top: none;
+            border-radius: 0 0 20px 20px;
+            background: var(--bg-mid);
+        }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: flex; justify-content: center; gap: 60px;
+            padding: 32px 0;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            position: relative; z-index: 1;
+            opacity: 0; animation: fadeSlideUp 0.8s ease forwards 1s;
+        }
+        .stat-item { text-align: center; }
+        .stat-num {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700; font-size: 28px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            font-size: 11px; color: var(--text-muted);
+            margin-top: 4px; letter-spacing: 1px;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 960px) {
+            .main-wrapper { flex-direction: column; padding-top: 90px; }
+            .hero { padding: 40px 6%; text-align: center; align-items: center; }
+            .hero-desc { margin-left: auto; margin-right: auto; }
+            .features { justify-content: center; }
+            .chat-area { padding: 20px 6% 60px; }
+            .chat-frame { max-width: 100%; }
+        }
+
+        /* ===== DIFY BUBBLE OVERRIDES ===== */
+        #dify-chatbot-bubble-button {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUND LAYERS -->
+    <div class="bg-layer bg-grid"></div>
+    <div class="bg-layer">
+        <div class="bg-glow-1"></div>
+        <div class="bg-glow-2"></div>
+        <div class="bg-glow-3"></div>
+    </div>
+    <div class="particles" id="particles"></div>
+
+    <!-- NAV -->
+    <nav>
+        <div class="nav-logo">DX NAVIGATOR</div>
+        <div class="nav-badge">DEMO</div>
+    </nav>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <!-- HERO -->
+        <div class="hero">
+            <div class="hero-eyebrow">AI-Powered Solution</div>
+            <h1>
+                <span class="number">1,000</span>件の現場DXを、<br>
+                AIが<span class="highlight">即時に提案。</span>
+            </h1>
+            <p class="hero-desc">
+                飲料物流・リサイクル・事務効率化の成功事例を網羅。<br>
+                あなたの「困った」をヒアリングし、膨大なデータベースから<br>
+                最適な解決策をピンポイントで提示します。
+            </p>
+
+            <div class="features">
+                <div class="feature-card">
+                    <span class="feature-icon">🔍</span>
+                    <div class="feature-title">事例検索</div>
+                    <div class="feature-text">キーワードで即座に関連事例を抽出</div>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">💡</span>
+                    <div class="feature-title">課題ヒアリング</div>
+                    <div class="feature-text">対話形式で最適解を特定</div>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">📊</span>
+                    <div class="feature-title">効果予測</div>
+                    <div class="feature-text">導入効果を定量的に可視化</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAT -->
+        <div class="chat-area">
+            <div class="chat-frame">
+                <div class="chat-header">
+                    <div class="chat-status"></div>
+                    <div>
+                        <div class="chat-header-text">DX事例探索ボット</div>
+                        <div class="chat-header-sub">オンライン — 応答可能</div>
+                    </div>
+                </div>
+                <iframe
+                    src="https://udify.app/chatbot/eFrncyRH2Bt3pRYq"
+                    allow="microphone"
+                    loading="lazy">
+                </iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <div class="stat-num">1,000+</div>
+            <div class="stat-label">DX事例</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-num">50+</div>
+            <div class="stat-label">業種カバー</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-num">3sec</div>
+            <div class="stat-label">平均応答</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-num">24/7</div>
+            <div class="stat-label">対応可能</div>
+        </div>
+    </div>
+
+    <!-- DIFY EMBED (bubble mode as backup) -->
+    <script>
+        window.difyChatbotConfig = {
+            token: 'eFrncyRH2Bt3pRYq',
+            inputs: {},
+            systemVariables: {},
+            userVariables: {},
+        }
+    </script>
+    <script
+        src="https://udify.app/embed.min.js"
+        id="eFrncyRH2Bt3pRYq"
+        defer>
+    </script>
+
+    <!-- PARTICLES GENERATOR -->
+    <script>
+        const container = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (8 + Math.random() * 12) + 's';
+            p.style.animationDelay = (Math.random() * 10) + 's';
+            p.style.width = p.style.height = (1 + Math.random() * 2) + 'px';
+            container.appendChild(p);
+        }
+    </script>
+
+</body>
+</html>
